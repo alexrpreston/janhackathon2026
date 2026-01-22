@@ -160,6 +160,8 @@ async def analyze_plant(file: UploadFile = File(...)):
         clf = load_classifier()
         if clf:
             classification = clf.predict_from_pil(image)
+            print(f"[Classification] Label: {classification['label']}, Confidence: {classification['confidence']}%")
+            print(f"[Classification] Probabilities: {classification['probabilities']}")
         else:
             # Fallback if classifier not loaded
             classification = {
@@ -167,14 +169,18 @@ async def analyze_plant(file: UploadFile = File(...)):
                 "confidence": 0.0,
                 "probabilities": {"healthy": 50.0, "stressed": 50.0}
             }
+            print("[Classification] Classifier not loaded, using fallback")
 
         # Get Gemini analysis
         if gemini:
+            print(f"[Gemini] Analyzing plant with label={classification['label']}...")
             gemini_result = await gemini.analyze_plant(
                 image,
                 classification["label"],
                 classification["confidence"]
             )
+            print(f"[Gemini] Severity: {gemini_result.get('severity')}/10 - {gemini_result.get('severity_description')}")
+            print(f"[Gemini] Treatment: {gemini_result.get('treatment', 'N/A')[:100]}...")
         else:
             gemini_result = {
                 "analysis": {
@@ -188,10 +194,14 @@ async def analyze_plant(file: UploadFile = File(...)):
                 "severity_description": "Unknown"
             }
 
+        stress_areas = gemini_result.get("stress_areas", [])
+        print(f"[Response] Stress areas detected: {len(stress_areas)}")
+        print(f"[Response] Analysis observations: {gemini_result['analysis'].get('observations', 'N/A')[:100]}...")
+
         return AnalysisResult(
             classification=ClassificationResult(**classification),
             analysis=gemini_result["analysis"],
-            stress_areas=[StressArea(**area) for area in gemini_result.get("stress_areas", [])],
+            stress_areas=[StressArea(**area) for area in stress_areas],
             treatment=gemini_result["treatment"],
             severity=gemini_result["severity"],
             severity_description=gemini_result["severity_description"]
