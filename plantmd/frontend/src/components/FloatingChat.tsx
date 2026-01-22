@@ -1,31 +1,32 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, User, Leaf } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import ReactMarkdown from 'react-markdown';
+import { useState, useRef, useEffect } from "react";
+import { MessageCircle, X, Send, Bot, User, Leaf } from "lucide-react";
+import { cn } from "@/lib/utils";
+import ReactMarkdown from "react-markdown";
 
 interface Message {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function FloatingChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
-      role: 'assistant',
-      content: "Hi! I'm PlantMD, your AI plant doctor. Ask me anything about plant care, diseases, watering, or upload a photo for diagnosis!",
+      role: "assistant",
+      content:
+        "Hi! I'm PlantMD. Ask me anything about plant care, diseases, watering, or upload a photo for diagnosis!",
     },
   ]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -36,30 +37,31 @@ export function FloatingChat() {
     if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
-    setInput('');
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+    setInput("");
+    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
 
     try {
       const response = await fetch(`${API_URL}/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userMessage }),
       });
 
-      if (!response.ok) throw new Error('Chat failed');
+      if (!response.ok) throw new Error("Chat failed");
 
       const data = await response.json();
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', content: data.response },
+        { role: "assistant", content: data.response },
       ]);
     } catch (error) {
       setMessages((prev) => [
         ...prev,
         {
-          role: 'assistant',
-          content: "I'm having trouble connecting. Please make sure the backend is running!",
+          role: "assistant",
+          content:
+            "I'm having trouble connecting. Please make sure the backend is running!",
         },
       ]);
     } finally {
@@ -68,7 +70,7 @@ export function FloatingChat() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
@@ -90,7 +92,7 @@ export function FloatingChat() {
           "fixed bottom-6 right-6 z-50 p-4 rounded-full shadow-lg transition-all duration-300",
           isOpen
             ? "bg-gray-600 hover:bg-gray-700 rotate-90"
-            : "bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
+            : "bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700",
         )}
       >
         {isOpen ? (
@@ -123,10 +125,10 @@ export function FloatingChat() {
                 key={idx}
                 className={cn(
                   "flex gap-2",
-                  message.role === 'user' ? "justify-end" : "justify-start"
+                  message.role === "user" ? "justify-end" : "justify-start",
                 )}
               >
-                {message.role === 'assistant' && (
+                {message.role === "assistant" && (
                   <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4 text-green-600" />
                   </div>
@@ -134,12 +136,12 @@ export function FloatingChat() {
                 <div
                   className={cn(
                     "max-w-[75%] rounded-2xl px-3 py-2 text-sm",
-                    message.role === 'user'
+                    message.role === "user"
                       ? "bg-green-500 text-white rounded-br-sm"
-                      : "bg-white text-gray-800 rounded-bl-sm shadow-sm"
+                      : "bg-white text-gray-800 rounded-bl-sm shadow-sm",
                   )}
                 >
-                  {message.role === 'assistant' ? (
+                  {message.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-headings:my-2 prose-headings:text-gray-800">
                       <ReactMarkdown>{message.content}</ReactMarkdown>
                     </div>
@@ -147,7 +149,7 @@ export function FloatingChat() {
                     <p className="whitespace-pre-wrap">{message.content}</p>
                   )}
                 </div>
-                {message.role === 'user' && (
+                {message.role === "user" && (
                   <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center shrink-0">
                     <User className="w-4 h-4 text-gray-600" />
                   </div>
@@ -208,7 +210,7 @@ export function FloatingChat() {
                   "p-2 rounded-full transition-colors",
                   input.trim() && !isLoading
                     ? "bg-green-500 hover:bg-green-600 text-white"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed",
                 )}
               >
                 <Send className="w-4 h-4" />
