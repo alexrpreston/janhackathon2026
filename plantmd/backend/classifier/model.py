@@ -74,7 +74,9 @@ class PlantMDClassifier:
 
         with torch.no_grad():
             outputs = self.model(input_tensor)
-            probabilities = F.softmax(outputs, dim=1).squeeze().cpu().numpy()
+            # Temperature scaling to calibrate overconfident predictions
+            temperature = 2.0  # Higher = softer probabilities (1.0 = no change)
+            probabilities = F.softmax(outputs / temperature, dim=1).squeeze().cpu().numpy()
 
         predicted_idx = int(probabilities.argmax())
         predicted_label = self.LABELS[predicted_idx]
