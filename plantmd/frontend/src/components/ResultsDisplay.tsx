@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Heart, AlertTriangle, CheckCircle, Info, Leaf, X, ZoomIn } from 'lucide-react';
+import { Heart, AlertTriangle, CheckCircle, Info, Leaf, X, ZoomIn, Bot, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AnalysisResult, StressArea } from '@/lib/api';
 import ReactMarkdown from 'react-markdown';
@@ -121,29 +121,78 @@ export function ResultsDisplay({ result, imageUrl }: ResultsDisplayProps) {
           </div>
         </div>
 
-        {/* Confidence & Severity */}
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600">Confidence</p>
-              <p className="text-2xl font-bold text-gray-800">
-                {result.classification.confidence.toFixed(1)}%
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-gray-600">Severity</p>
-              <div className="flex items-center gap-2">
-                <span className={cn("text-2xl font-bold", severityColor)}>
-                  {result.severity}/10
-                </span>
-                <span className="text-sm text-gray-500">
-                  {result.severity_description}
-                </span>
-              </div>
+      </div>
+
+      {/* Model Prediction Section */}
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Bot className="w-5 h-5 text-blue-600" />
+          <h3 className="font-semibold text-gray-800">Model Prediction</h3>
+          <span className="text-xs text-gray-400 ml-auto">ViT Classifier</span>
+        </div>
+
+        <div className="flex items-center gap-4 mb-4">
+          {/* Status Badge */}
+          <div className={cn(
+            "px-4 py-2 rounded-full font-semibold flex items-center gap-2",
+            isHealthy ? "bg-green-500 text-white" : "bg-amber-500 text-white"
+          )}>
+            {isHealthy ? (
+              <>
+                <CheckCircle className="w-5 h-5" />
+                Healthy
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="w-5 h-5" />
+                Stressed
+              </>
+            )}
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Confidence</p>
+            <p className="text-xl font-bold text-gray-800">
+              {result.classification.confidence.toFixed(1)}%
+            </p>
+          </div>
+        </div>
+
+        {/* Probability Bars */}
+        <div className="space-y-3 pt-3 border-t">
+          <ProbabilityBar
+            label="Healthy"
+            probability={result.classification.probabilities.healthy}
+            color="bg-green-500"
+          />
+          <ProbabilityBar
+            label="Stressed"
+            probability={result.classification.probabilities.stressed}
+            color="bg-amber-500"
+          />
+        </div>
+      </div>
+
+      {/* Gemini Analysis Section */}
+      <div className="bg-white rounded-2xl shadow-lg p-6 space-y-6">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-purple-600" />
+          <h3 className="font-semibold text-gray-800">Gemini Analysis</h3>
+          <span className="text-xs text-gray-400 ml-auto">Powered by Gemini</span>
+        </div>
+
+        {/* Severity */}
+        <section className="bg-gray-50 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm text-gray-600">Severity Assessment</p>
+            <div className="flex items-center gap-2">
+              <span className={cn("text-xl font-bold", severityColor)}>
+                {result.severity}/10
+              </span>
+              <span className="text-sm text-gray-500">
+                {result.severity_description}
+              </span>
             </div>
           </div>
-
-          {/* Severity Bar */}
           <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
             <div
               className={cn(
@@ -154,11 +203,8 @@ export function ResultsDisplay({ result, imageUrl }: ResultsDisplayProps) {
               style={{ width: `${result.severity * 10}%` }}
             />
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Analysis Details */}
-      <div className="bg-white rounded-2xl shadow-lg p-6 space-y-6">
         {/* Observations */}
         <section>
           <div className="flex items-center gap-2 mb-3">
@@ -220,22 +266,6 @@ export function ResultsDisplay({ result, imageUrl }: ResultsDisplayProps) {
         </section>
       </div>
 
-      {/* Probability Breakdown */}
-      <div className="bg-white rounded-2xl shadow-lg p-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Classification Details</h3>
-        <div className="space-y-3">
-          <ProbabilityBar
-            label="Healthy"
-            probability={result.classification.probabilities.healthy}
-            color="bg-green-500"
-          />
-          <ProbabilityBar
-            label="Stressed"
-            probability={result.classification.probabilities.stressed}
-            color="bg-amber-500"
-          />
-        </div>
-      </div>
     </div>
     </>
   );
