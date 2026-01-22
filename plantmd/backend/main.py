@@ -26,21 +26,24 @@ classifier: Optional[PlantMDClassifier] = None
 gemini: Optional[GeminiAnalyzer] = None
 
 
+def load_classifier():
+    """Lazy load classifier on first use."""
+    global classifier
+    if classifier is None:
+        model_path = os.getenv("MODEL_PATH", "best_model.pth")
+        if Path(model_path).exists():
+            print(f"Loading classifier from {model_path}...")
+            classifier = PlantMDClassifier(model_path)
+            print("Classifier loaded successfully!")
+    return classifier
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize models on startup."""
-    global classifier, gemini
+    global gemini
 
-    # Load classifier
-    model_path = os.getenv("MODEL_PATH", "best_model.pth")
-    if Path(model_path).exists():
-        print(f"Loading classifier from {model_path}...")
-        classifier = PlantMDClassifier(model_path)
-        print("Classifier loaded successfully!")
-    else:
-        print(f"Warning: Model not found at {model_path}. Classification disabled.")
-
-    # Initialize Gemini
+    # Initialize Gemini (lightweight, load at startup)
     api_key = os.getenv("GEMINI_API_KEY")
     if api_key:
         print("Initializing Gemini 3...")
@@ -48,6 +51,9 @@ async def lifespan(app: FastAPI):
         print("Gemini initialized!")
     else:
         print("Warning: GEMINI_API_KEY not set. Gemini analysis disabled.")
+
+    # Classifier will be lazy-loaded on first request
+    print("Classifier will be loaded on first request...")
 
     yield
 
@@ -125,7 +131,7 @@ async def root():
 @app.get("/health", response_model=HealthStatus)
 async def health_check():
     """Detailed health check."""
-    classifier_status = "loaded" if classifier else "not loaded"
+    classifier_status = "loaded" if classifier else "pending (lazy load)"
     gemini_status = "initialized" if gemini else "not initialized"
 
     return HealthStatus(
@@ -150,9 +156,10 @@ async def analyze_plant(file: UploadFile = File(...)):
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
 
-        # Classify image
-        if classifier:
-            classification = classifier.predict_from_pil(image)
+        # Classify image (lazy load)
+        clf = load_classifier()
+        if clf:
+            classification = clf.predict_from_pil(image)
         else:
             # Fallback if classifier not loaded
             classification = {
@@ -200,7 +207,8 @@ async def classify_only(file: UploadFile = File(...)):
     Quick classification without Gemini analysis.
     Faster but less detailed.
     """
-    if not classifier:
+    clf = load_classifier()
+    if not clf:
         raise HTTPException(status_code=503, detail="Classifier not loaded")
 
     if not file.content_type or not file.content_type.startswith("image/"):
@@ -209,7 +217,7 @@ async def classify_only(file: UploadFile = File(...)):
     try:
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
-        result = classifier.predict_from_pil(image)
+        result = clf.predict_from_pil(image)
         return ClassificationResult(**result)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
