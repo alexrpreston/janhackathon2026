@@ -175,7 +175,7 @@ class GeminiAnalyzer:
             sections = {
                 "observations": r"(?:Visual Observations?|Observations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
                 "indicators": r"(?:Stress Indicators?|Indicators?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
-                "causes": r"(?:Possible Causes?|Causes?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
+                "causes": r"(?:How This Condition Spreads|Possible Causes?|Causes?|Transmission Routes?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
                 "severity": r"(?:Severity):\s*(\d+)",
                 "treatment": r"(?:Treatment Plan?|Treatment|Recommendations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
                 "diagnosis": r"(?:Primary Diagnosis):\s*(.+?)(?:\n|$)",

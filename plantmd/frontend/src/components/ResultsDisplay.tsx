@@ -247,12 +247,12 @@ export function ResultsDisplay({ result, imageUrl }: ResultsDisplayProps) {
           </section>
         )}
 
-        {/* Possible Causes */}
+        {/* How This Spreads */}
         {result.analysis.causes.length > 0 && (
           <section>
             <div className="flex items-center gap-2 mb-3">
               <Info className="w-5 h-5 text-blue-600" />
-              <h3 className="font-semibold text-gray-800">Possible Causes</h3>
+              <h3 className="font-semibold text-gray-800">How This Spreads</h3>
             </div>
             <ul className="space-y-2">
               {result.analysis.causes.map((cause, idx) => (

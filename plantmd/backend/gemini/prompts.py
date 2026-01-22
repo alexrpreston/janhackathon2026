@@ -26,10 +26,16 @@ List any signs of stress, disease, or nutrient deficiency you can identify:
 - Indicator 2
 - (etc.)
 
-## Possible Causes
-What might be causing these symptoms? List the most likely causes:
-- Cause 1: explanation
-- Cause 2: explanation
+## How This Condition Spreads
+Based on your diagnosis, explain how the plant likely contracted this condition. List common transmission routes or causes:
+- For viral infections: aphid transmission, contaminated tools, infected seeds
+- For fungal diseases: overwatering, poor air circulation, contaminated soil
+- For nutrient deficiencies: poor soil quality, incorrect pH, over-fertilization
+- For pest damage: nearby infected plants, outdoor exposure, contaminated soil
+
+List the most likely transmission routes for this specific condition:
+- Route 1: explanation
+- Route 2: explanation
 - (etc.)
 
 ## Severity
