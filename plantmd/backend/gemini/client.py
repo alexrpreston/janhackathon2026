@@ -171,15 +171,15 @@ class GeminiAnalyzer:
                     data = json.loads(json_match.group(1))
                     return {**result, **data}
 
-            # Parse text format
+            # Parse text format - match markdown headers and capture until next header
             sections = {
-                "observations": r"(?:Visual Observations?|Observations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
-                "indicators": r"(?:Stress Indicators?|Indicators?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
-                "causes": r"(?:How This Condition Spreads|Possible Causes?|Causes?|Transmission Routes?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
-                "severity": r"(?:Severity):\s*(\d+)",
-                "treatment": r"(?:Treatment Plan?|Treatment|Recommendations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
-                "diagnosis": r"(?:Primary Diagnosis):\s*(.+?)(?:\n|$)",
-                "diagnosis_category": r"(?:Diagnosis Category):\s*(.+?)(?:\n|$)",
+                "observations": r"##\s*Visual Observations?\s*\n(.*?)(?=\n##|\Z)",
+                "indicators": r"##\s*Stress Indicators?\s*\n(.*?)(?=\n##|\Z)",
+                "causes": r"##\s*(?:How This Condition Spreads|Possible Causes?)\s*\n(.*?)(?=\n##|\Z)",
+                "severity": r"Severity:\s*(\d+)",
+                "treatment": r"##\s*Treatment Plan?\s*\n(.*?)(?=\n##|\Z)",
+                "diagnosis": r"Primary Diagnosis:\s*(.+?)(?:\n|$)",
+                "diagnosis_category": r"Diagnosis Category:\s*(.+?)(?:\n|$)",
             }
 
             for key, pattern in sections.items():
