@@ -32,6 +32,8 @@ export interface AnalysisResult {
   treatment: string;
   severity: number;
   severity_description: string;
+  diagnosis: string;
+  diagnosis_category: string;
 }
 
 export interface ChatResponse {

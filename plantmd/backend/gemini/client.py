@@ -158,7 +158,9 @@ class GeminiAnalyzer:
             "stress_areas": [],
             "treatment": "",
             "severity": 5,
-            "severity_description": "Moderate"
+            "severity_description": "Moderate",
+            "diagnosis": "",
+            "diagnosis_category": ""
         }
 
         try:
@@ -171,11 +173,13 @@ class GeminiAnalyzer:
 
             # Parse text format
             sections = {
-                "observations": r"(?:Visual Observations?|Observations?):\s*(.*?)(?=\n\n|\n[A-Z]|$)",
-                "indicators": r"(?:Stress Indicators?|Indicators?):\s*(.*?)(?=\n\n|\n[A-Z]|$)",
-                "causes": r"(?:Possible Causes?|Causes?):\s*(.*?)(?=\n\n|\n[A-Z]|$)",
+                "observations": r"(?:Visual Observations?|Observations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
+                "indicators": r"(?:Stress Indicators?|Indicators?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
+                "causes": r"(?:Possible Causes?|Causes?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
                 "severity": r"(?:Severity):\s*(\d+)",
-                "treatment": r"(?:Treatment Plan?|Treatment|Recommendations?):\s*(.*?)(?=\n\n|\n[A-Z]|$)",
+                "treatment": r"(?:Treatment Plan?|Treatment|Recommendations?):\s*(.*?)(?=\n\n|\n[A-Z#]|$)",
+                "diagnosis": r"(?:Primary Diagnosis):\s*(.+?)(?:\n|$)",
+                "diagnosis_category": r"(?:Diagnosis Category):\s*(.+?)(?:\n|$)",
             }
 
             for key, pattern in sections.items():
@@ -192,6 +196,10 @@ class GeminiAnalyzer:
                         result["analysis"]["observations"] = value
                     elif key == "treatment":
                         result["treatment"] = value
+                    elif key == "diagnosis":
+                        result["diagnosis"] = value
+                    elif key == "diagnosis_category":
+                        result["diagnosis_category"] = value
 
             # Set severity description
             severity = result["severity"]
@@ -283,5 +291,7 @@ class GeminiAnalyzer:
             "stress_areas": [],
             "treatment": "Please try uploading the image again or contact support.",
             "severity": 0,
-            "severity_description": "Unknown"
+            "severity_description": "Unknown",
+            "diagnosis": "Unknown",
+            "diagnosis_category": "Unknown"
         }

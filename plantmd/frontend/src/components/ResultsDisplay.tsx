@@ -180,6 +180,19 @@ export function ResultsDisplay({ result, imageUrl }: ResultsDisplayProps) {
           <span className="text-xs text-gray-400 ml-auto">Powered by Gemini</span>
         </div>
 
+        {/* Primary Diagnosis */}
+        {result.diagnosis && result.diagnosis !== "Unknown" && (
+          <section className="bg-purple-50 border border-purple-200 rounded-xl p-4">
+            <p className="text-sm text-purple-600 mb-1">Primary Diagnosis</p>
+            <p className="text-xl font-bold text-purple-800">{result.diagnosis}</p>
+            {result.diagnosis_category && result.diagnosis_category !== "Unknown" && (
+              <span className="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 text-sm rounded-full">
+                {result.diagnosis_category}
+              </span>
+            )}
+          </section>
+        )}
+
         {/* Severity */}
         <section className="bg-gray-50 rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">

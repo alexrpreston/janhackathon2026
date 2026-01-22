@@ -10,6 +10,13 @@ Our AI classifier has detected this plant as: **{classification}** (confidence: 
 
 Please provide your analysis in the following format:
 
+## Primary Diagnosis
+State the most likely diagnosis in a clear, concise format. Be specific about the condition.
+Examples: "Mosaic Virus", "Nitrogen Deficiency", "Spider Mite Infestation", "Root Rot", "Healthy Plant"
+
+Primary Diagnosis: [specific diagnosis]
+Diagnosis Category: [one of: Healthy, Viral Infection, Bacterial Infection, Fungal Disease, Pest Damage, Nutrient Deficiency, Environmental Stress, Watering Issue]
+
 ## Visual Observations
 Describe what you observe in the plant's leaves, stems, and overall appearance. Be specific about colors, textures, and patterns.
 

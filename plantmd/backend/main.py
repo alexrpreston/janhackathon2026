@@ -106,6 +106,8 @@ class AnalysisResult(BaseModel):
     treatment: str
     severity: int
     severity_description: str
+    diagnosis: str
+    diagnosis_category: str
 
 
 class ChatMessage(BaseModel):
@@ -179,6 +181,7 @@ async def analyze_plant(file: UploadFile = File(...)):
                 classification["label"],
                 classification["confidence"]
             )
+            print(f"[Gemini] Diagnosis: {gemini_result.get('diagnosis', 'N/A')} ({gemini_result.get('diagnosis_category', 'N/A')})")
             print(f"[Gemini] Severity: {gemini_result.get('severity')}/10 - {gemini_result.get('severity_description')}")
             print(f"[Gemini] Treatment: {gemini_result.get('treatment', 'N/A')[:100]}...")
         else:
@@ -191,7 +194,9 @@ async def analyze_plant(file: UploadFile = File(...)):
                 "stress_areas": [],
                 "treatment": "Please configure Gemini API for detailed analysis",
                 "severity": 0,
-                "severity_description": "Unknown"
+                "severity_description": "Unknown",
+                "diagnosis": "Unknown",
+                "diagnosis_category": "Unknown"
             }
 
         stress_areas = gemini_result.get("stress_areas", [])
@@ -204,7 +209,9 @@ async def analyze_plant(file: UploadFile = File(...)):
             stress_areas=[StressArea(**area) for area in stress_areas],
             treatment=gemini_result["treatment"],
             severity=gemini_result["severity"],
-            severity_description=gemini_result["severity_description"]
+            severity_description=gemini_result["severity_description"],
+            diagnosis=gemini_result.get("diagnosis", "Unknown"),
+            diagnosis_category=gemini_result.get("diagnosis_category", "Unknown")
         )
 
     except Exception as e:
