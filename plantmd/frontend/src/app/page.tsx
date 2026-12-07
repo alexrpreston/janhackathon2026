@@ -11,6 +11,13 @@ import { cn } from '@/lib/utils';
 
 type ViewState = 'home' | 'camera' | 'analyzing' | 'results';
 
+const SAMPLES = [
+  { src: '/samples/healthy-basil.jpg', label: 'Basil' },
+  { src: '/samples/healthy-lettuce.jpg', label: 'Lettuce' },
+  { src: '/samples/stressed-1.jpg', label: 'Mixed greens' },
+  { src: '/samples/stressed-2.jpg', label: 'Leafy greens' },
+];
+
 export default function Home() {
   const [view, setView] = useState<ViewState>('home');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -49,6 +56,15 @@ export default function Home() {
       setView('home');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSample = async (src: string) => {
+    try {
+      const blob = await (await fetch(src)).blob();
+      handleImageSelect(new File([blob], src.split('/').pop() || 'sample.jpg', { type: blob.type || 'image/jpeg' }));
+    } catch {
+      setError('Could not load the sample photo');
     }
   };
 
@@ -139,6 +155,24 @@ export default function Home() {
               </button>
             </div>
 
+            {/* Sample photos */}
+            <div className="max-w-md mx-auto text-center">
+              <p className="text-sm text-gray-500 mb-3">No plant handy? Try a sample photo:</p>
+              <div className="grid grid-cols-4 gap-3">
+                {SAMPLES.map((s) => (
+                  <button
+                    key={s.src}
+                    onClick={() => handleSample(s.src)}
+                    className="group rounded-xl overflow-hidden border border-gray-200 hover:border-green-500 hover:shadow-md transition"
+                    aria-label={`Try sample: ${s.label}`}
+                  >
+                    <img src={s.src} alt={s.label} className="w-full aspect-square object-cover" />
+                    <span className="block text-xs text-gray-600 py-1 group-hover:text-green-700">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Features */}
             <div className="grid md:grid-cols-3 gap-6 mt-16">
               <FeatureCard
@@ -157,6 +191,31 @@ export default function Home() {
                 description="Ask follow-up questions and get personalized care recommendations"
               />
             </div>
+
+            {/* About */}
+            <section id="about" className="max-w-3xl mx-auto mt-16 p-8 bg-white rounded-2xl border border-gray-100 shadow-sm text-gray-700">
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">About PlantMD</h2>
+              <p className="mb-4">
+                PlantMD began at the Gemini 3 Hackathon in January 2026 and was built together with a
+                master&apos;s researcher at the University of Florida who wanted a quick way to check plants
+                for stress in the field, from a phone photo instead of a trip back to the lab.
+              </p>
+              <h3 className="font-semibold text-gray-800 mt-6 mb-2">How it works</h3>
+              <ul className="list-disc pl-5 space-y-1 mb-4">
+                <li>
+                  A Vision Transformer (ViT-Small) trained on{' '}
+                  <a className="text-green-700 underline" href="https://huggingface.co/datasets/deep-plants/AGM_HS" target="_blank" rel="noreferrer">AGM_HS</a>,
+                  6,127 labeled images of 14 crops grown in vertical farms, classifies each photo as healthy or stressed.
+                </li>
+                <li>It reaches 95.8% accuracy on held-out validation images, and its confidence scores are calibrated with temperature scaling so it is less overconfident.</li>
+                <li>Gemini then looks at the same photo to point out where the stress shows, explain likely causes, and suggest next steps.</li>
+              </ul>
+              <h3 className="font-semibold text-gray-800 mt-6 mb-2">Limitations</h3>
+              <p>
+                The model learned from close-up photos of leafy crops grown indoors. Other plants, lighting, or
+                wide shots of a whole field may be less accurate. PlantMD is a quick screening tool, not a lab diagnosis.
+              </p>
+            </section>
           </div>
         )}
 
