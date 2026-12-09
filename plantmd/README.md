@@ -45,7 +45,7 @@ Built for the **Gemini 3 Hackathon 2026**
 ### Backend
 - FastAPI (Python)
 - PyTorch + timm (Vision Transformer)
-- Google Gemini 3 API
+- Google Gemini 3 API (`gemini-3.8-flash` via the `google-genai` SDK; override with `GEMINI_MODEL`)
 
 ### ML Model
 - **Architecture**: Vision Transformer (vit_small_patch16_224)
