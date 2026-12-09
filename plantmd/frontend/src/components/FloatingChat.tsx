@@ -113,7 +113,7 @@ export function FloatingChat() {
               </div>
               <div>
                 <h3 className="font-semibold text-white">PlantMD Chat</h3>
-                <p className="text-xs text-white/80">Powered by Claude</p>
+                <p className="text-xs text-white/80">Powered by Gemini 3</p>
               </div>
             </div>
           </div>

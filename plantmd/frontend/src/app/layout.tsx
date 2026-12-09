@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "PlantMD - AI Plant Health Diagnosis",
-  description: "Your AI plant doctor. Get instant plant health diagnosis, stress detection, and treatment recommendations powered by Claude.",
-  keywords: ["plant health", "AI", "plant doctor", "plant diagnosis", "claude"],
+  description: "Your AI plant doctor. Get instant plant health diagnosis, stress detection, and treatment recommendations powered by Gemini 3.",
+  keywords: ["plant health", "AI", "plant doctor", "plant diagnosis", "gemini"],
 };
 
 export default function RootLayout({

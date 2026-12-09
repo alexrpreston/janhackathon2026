@@ -105,7 +105,7 @@ export default function Home() {
           </button>
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Sparkles className="w-4 h-4 text-amber-500" />
-            Powered by Claude
+            Powered by Gemini 3
           </div>
         </div>
       </header>
@@ -208,7 +208,7 @@ export default function Home() {
                   6,127 labeled images of 14 crops grown in vertical farms, classifies each photo as healthy or stressed.
                 </li>
                 <li>It reaches 95.8% accuracy on held-out validation images, and its confidence scores are calibrated with temperature scaling so it is less overconfident.</li>
-                <li>Claude then looks at the same photo to point out where the stress shows, explain likely causes, and suggest next steps.</li>
+                <li>Gemini then looks at the same photo to point out where the stress shows, explain likely causes, and suggest next steps.</li>
               </ul>
               <h3 className="font-semibold text-gray-800 mt-6 mb-2">Limitations</h3>
               <p>
@@ -264,9 +264,9 @@ export default function Home() {
       {/* Footer */}
       <footer className="mt-16 py-8 border-t border-gray-100">
         <div className="max-w-6xl mx-auto px-4 text-center text-sm text-gray-500">
-          <p>Started at the Gemini 3 Hackathon 2026</p>
+          <p>Built for the Gemini 3 Hackathon 2026</p>
           <p className="mt-1">
-            Powered by a Vision Transformer + Claude by Anthropic
+            Powered by Vision Transformer + Google Gemini 3
           </p>
         </div>
       </footer>
