@@ -16,14 +16,14 @@ from PIL import Image
 from dotenv import load_dotenv
 
 from classifier.model import PlantMDClassifier
-from gemini.client import GeminiAnalyzer
+from llm.client import ClaudeAnalyzer
 
 # Load environment variables
 load_dotenv()
 
 # Global instances
 classifier: Optional[PlantMDClassifier] = None
-gemini: Optional[GeminiAnalyzer] = None
+llm: Optional[ClaudeAnalyzer] = None
 
 
 def load_classifier():
@@ -41,16 +41,14 @@ def load_classifier():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize models on startup."""
-    global gemini
+    global llm
 
-    # Initialize Gemini (lightweight, load at startup)
-    api_key = os.getenv("GEMINI_API_KEY")
-    if api_key:
-        print("Initializing Gemini 3...")
-        gemini = GeminiAnalyzer(api_key)
-        print("Gemini initialized!")
+    # Initialize Claude (lightweight, load at startup)
+    if os.getenv("ANTHROPIC_API_KEY"):
+        llm = ClaudeAnalyzer()
+        print("Claude initialized!")
     else:
-        print("Warning: GEMINI_API_KEY not set. Gemini analysis disabled.")
+        print("Warning: ANTHROPIC_API_KEY not set. Claude analysis disabled.")
 
     # Classifier will be lazy-loaded on first request
     print("Classifier will be loaded on first request...")
@@ -134,11 +132,11 @@ async def root():
 async def health_check():
     """Detailed health check."""
     classifier_status = "loaded" if classifier else "pending (lazy load)"
-    gemini_status = "initialized" if gemini else "not initialized"
+    llm_status = "initialized" if llm else "not initialized"
 
     return HealthStatus(
         status="healthy",
-        message=f"Classifier: {classifier_status}, Gemini: {gemini_status}"
+        message=f"Classifier: {classifier_status}, Claude: {llm_status}"
     )
 
 
@@ -173,45 +171,45 @@ async def analyze_plant(file: UploadFile = File(...)):
             }
             print("[Classification] Classifier not loaded, using fallback")
 
-        # Get Gemini analysis
-        if gemini:
-            print(f"[Gemini] Analyzing plant with label={classification['label']}...")
-            gemini_result = await gemini.analyze_plant(
+        # Get Claude analysis
+        if llm:
+            print(f"[Claude] Analyzing plant with label={classification['label']}...")
+            result = await llm.analyze_plant(
                 image,
                 classification["label"],
                 classification["confidence"]
             )
-            print(f"[Gemini] Diagnosis: {gemini_result.get('diagnosis', 'N/A')} ({gemini_result.get('diagnosis_category', 'N/A')})")
-            print(f"[Gemini] Severity: {gemini_result.get('severity')}/10 - {gemini_result.get('severity_description')}")
-            print(f"[Gemini] Treatment: {gemini_result.get('treatment', 'N/A')[:100]}...")
+            print(f"[Claude] Diagnosis: {result.get('diagnosis', 'N/A')} ({result.get('diagnosis_category', 'N/A')})")
+            print(f"[Claude] Severity: {result.get('severity')}/10 - {result.get('severity_description')}")
+            print(f"[Claude] Treatment: {result.get('treatment', 'N/A')[:100]}...")
         else:
-            gemini_result = {
+            result = {
                 "analysis": {
-                    "observations": "Gemini analysis not available",
+                    "observations": "Claude analysis not available",
                     "indicators": [],
                     "causes": []
                 },
                 "stress_areas": [],
-                "treatment": "Please configure Gemini API for detailed analysis",
+                "treatment": "Please set ANTHROPIC_API_KEY for detailed analysis",
                 "severity": 0,
                 "severity_description": "Unknown",
                 "diagnosis": "Unknown",
                 "diagnosis_category": "Unknown"
             }
 
-        stress_areas = gemini_result.get("stress_areas", [])
+        stress_areas = result.get("stress_areas", [])
         print(f"[Response] Stress areas detected: {len(stress_areas)}")
-        print(f"[Response] Analysis observations: {gemini_result['analysis'].get('observations', 'N/A')[:100]}...")
+        print(f"[Response] Analysis observations: {result['analysis'].get('observations', 'N/A')[:100]}...")
 
         return AnalysisResult(
             classification=ClassificationResult(**classification),
-            analysis=gemini_result["analysis"],
+            analysis=result["analysis"],
             stress_areas=[StressArea(**area) for area in stress_areas],
-            treatment=gemini_result["treatment"],
-            severity=gemini_result["severity"],
-            severity_description=gemini_result["severity_description"],
-            diagnosis=gemini_result.get("diagnosis", "Unknown"),
-            diagnosis_category=gemini_result.get("diagnosis_category", "Unknown")
+            treatment=result["treatment"],
+            severity=result["severity"],
+            severity_description=result["severity_description"],
+            diagnosis=result.get("diagnosis", "Unknown"),
+            diagnosis_category=result.get("diagnosis_category", "Unknown")
         )
 
     except Exception as e:
@@ -221,7 +219,7 @@ async def analyze_plant(file: UploadFile = File(...)):
 @app.post("/classify")
 async def classify_only(file: UploadFile = File(...)):
     """
-    Quick classification without Gemini analysis.
+    Quick classification without Claude analysis.
     Faster but less detailed.
     """
     clf = load_classifier()
@@ -246,8 +244,8 @@ async def chat(message: ChatMessage):
     Chat with PlantMD about plant health.
     Optionally include an image for context.
     """
-    if not gemini:
-        raise HTTPException(status_code=503, detail="Gemini not initialized")
+    if not llm:
+        raise HTTPException(status_code=503, detail="Claude not initialized")
 
     try:
         image = None
@@ -255,7 +253,7 @@ async def chat(message: ChatMessage):
             image_data = base64.b64decode(message.image_base64)
             image = Image.open(io.BytesIO(image_data)).convert("RGB")
 
-        response = await gemini.chat(
+        response = await llm.chat(
             message.message,
             image=image,
             context=message.context
@@ -271,8 +269,8 @@ async def segment_stress(file: UploadFile = File(...)):
     Segment stressed areas in the plant image.
     Returns bounding boxes for visualization.
     """
-    if not gemini:
-        raise HTTPException(status_code=503, detail="Gemini not initialized")
+    if not llm:
+        raise HTTPException(status_code=503, detail="Claude not initialized")
 
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="File must be an image")
@@ -280,7 +278,7 @@ async def segment_stress(file: UploadFile = File(...)):
     try:
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
-        stress_areas = await gemini.segment_stress_areas(image)
+        stress_areas = await llm.segment_stress_areas(image)
         return {"stress_areas": stress_areas}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

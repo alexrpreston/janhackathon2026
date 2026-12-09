@@ -1,5 +1,5 @@
 """
-Prompt templates for Gemini 3 plant analysis.
+Prompt templates for Claude plant analysis.
 """
 
 ANALYSIS_PROMPT = """You are PlantMD, an expert plant pathologist AI assistant. Your role is to help users understand their plant's health and provide actionable advice.
@@ -58,16 +58,14 @@ Be specific, practical, and encouraging. Remember that many plant issues can be 
 
 SEGMENTATION_PROMPT = """Analyze this plant image and identify any stressed, damaged, or unhealthy areas on the leaves.
 
-For each stressed area you identify, provide the bounding box coordinates in this format:
-[y_min, x_min, y_max, x_max]
+The image is {width} pixels wide and {height} pixels tall. For each stressed area, give its bounding box in absolute pixel coordinates, with the origin at the top-left corner:
+[x_min, y_min, x_max, y_max]
 
-Use normalized coordinates from 0 to 1000 (where 1000 represents the full width/height of the image).
-
-Return your response as a JSON array like this:
+Return only a JSON array like this:
 ```json
 [
-  {"box": [y1, x1, y2, x2], "description": "Yellow discoloration on leaf edge", "confidence": 0.85},
-  {"box": [y1, x1, y2, x2], "description": "Brown spot indicating disease", "confidence": 0.72}
+  {{"box": [x_min, y_min, x_max, y_max], "description": "Yellow discoloration on leaf edge", "confidence": 0.85}},
+  {{"box": [x_min, y_min, x_max, y_max], "description": "Brown spot indicating disease", "confidence": 0.72}}
 ]
 ```
 

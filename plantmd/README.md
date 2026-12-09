@@ -2,13 +2,13 @@
 
 **Your AI Plant Doctor** - Instant plant health diagnosis with visual stress mapping and treatment recommendations.
 
-Built for the **Gemini 3 Hackathon 2026**
+Started at the **Gemini 3 Hackathon 2026**; the AI analysis now runs on Claude (Anthropic).
 
 ## Features
 
 - **Instant Health Classification** - Upload or capture a plant photo, get healthy/stressed classification with confidence scores
 - **Visual Stress Mapping** - AI-powered segmentation highlights stressed areas on leaves
-- **AI-Powered Explanations** - Gemini 3 analyzes symptoms, identifies causes, and explains the diagnosis
+- **AI-Powered Explanations** - Claude analyzes symptoms, identifies causes, and explains the diagnosis
 - **Treatment Recommendations** - Actionable steps to help your plant recover
 - **Conversational Follow-up** - Chat with PlantMD about your plant's health
 
@@ -26,7 +26,7 @@ Built for the **Gemini 3 Hackathon 2026**
 ┌─────────────────────────────────────────────────────────────────┐
 │                      Python Backend (FastAPI)                    │
 ├──────────────────────┬──────────────────────────────────────────┤
-│  Custom Classifier   │         Gemini 3 Integration             │
+│  Custom Classifier   │         Claude Integration               │
 │  (PyTorch ViT)       │  • Stress area segmentation              │
 │  - Trained on AGM_HS │  • Visual analysis explanation           │
 │  - 95%+ accuracy     │  • Treatment recommendations             │
@@ -45,7 +45,7 @@ Built for the **Gemini 3 Hackathon 2026**
 ### Backend
 - FastAPI (Python)
 - PyTorch + timm (Vision Transformer)
-- Google Gemini 3 API
+- Anthropic Claude API (claude-opus-5-5)
 
 ### ML Model
 - **Architecture**: Vision Transformer (vit_small_patch16_224)
@@ -72,7 +72,7 @@ pip install -r requirements.txt
 ```bash
 # Backend (.env)
 MODEL_PATH=best_model.pth
-GEMINI_API_KEY=your_gemini_api_key
+ANTHROPIC_API_KEY=your_anthropic_api_key
 ```
 
 ### 3. Download Trained Model
@@ -125,7 +125,7 @@ Using the [AGM_HS Dataset](https://huggingface.co/datasets/deep-plants/AGM_HS) f
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/analyze` | POST | Full analysis with classification + Gemini explanation |
+| `/analyze` | POST | Full analysis with classification + Claude explanation |
 | `/classify` | POST | Quick classification only |
 | `/chat` | POST | Conversational follow-up |
 | `/segment` | POST | Stress area segmentation |

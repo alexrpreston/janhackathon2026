@@ -1,58 +1,96 @@
 """
-Gemini 3 client for plant health analysis.
+Claude client for plant health analysis.
 """
+import base64
 import io
 import json
+import math
 import re
 from typing import Optional
+
+import anthropic
 from PIL import Image
-import google.generativeai as genai
 
 from .prompts import (
     ANALYSIS_PROMPT,
     SEGMENTATION_PROMPT,
     CHAT_SYSTEM_PROMPT,
-    TREATMENT_PROMPT,
 )
 
+MODEL = "claude-opus-5-5"
 
-class GeminiAnalyzer:
-    """Gemini 3 powered plant health analyzer."""
+# Claude 4.7+ processes images up to a 2576 px long edge and 4784 visual
+# tokens (one token per 28x28 tile). Larger images are downscaled server-side,
+# which would shift the pixel coordinates we ask for, so resize here first.
+MAX_EDGE = 2576
+MAX_TOKENS_VISUAL = 4784
 
-    def __init__(self, api_key: str, model_name: str = "gemini-2.0-flash"):
-        """Initialize Gemini client."""
-        genai.configure(api_key=api_key)
 
-        # Use Gemini 3 Flash for speed (or Pro for quality)
-        self.model = genai.GenerativeModel(
-            model_name=model_name,
-            generation_config=genai.GenerationConfig(
-                temperature=0.7,
-                max_output_tokens=8192,
-            )
+def _resized_size(width: int, height: int) -> tuple[int, int]:
+    """The size Claude would resize an image to (computed so we can do it first)."""
+    def fits(w, h):
+        return (math.ceil(w / 28) * 28 <= MAX_EDGE and math.ceil(h / 28) * 28 <= MAX_EDGE
+                and math.ceil(w / 28) * math.ceil(h / 28) <= MAX_TOKENS_VISUAL)
+    if fits(width, height):
+        return width, height
+    if height > width:
+        h, w = _resized_size(height, width)
+        return w, h
+    aspect = width / height
+    lo, hi = 1, width
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if fits(mid, max(round(mid / aspect), 1)):
+            lo = mid
+        else:
+            hi = mid
+    return lo, max(round(lo / aspect), 1)
+
+
+def _prepare_image(image: Image.Image) -> tuple[dict, tuple[int, int]]:
+    """Resize to fit Claude's limits and return (image block, (width, height))."""
+    image = image.convert("RGB")
+    size = _resized_size(*image.size)
+    if size != image.size:
+        image = image.resize(size, Image.LANCZOS)
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=90)
+    block = {
+        "type": "image",
+        "source": {
+            "type": "base64",
+            "media_type": "image/jpeg",
+            "data": base64.standard_b64encode(buffer.getvalue()).decode("utf-8"),
+        },
+    }
+    return block, size
+
+
+class ClaudeAnalyzer:
+    """Claude-powered plant health analyzer."""
+
+    def __init__(self, api_key: Optional[str] = None, model: str = MODEL):
+        # Falls back to ANTHROPIC_API_KEY from the environment when api_key is None.
+        self.client = anthropic.AsyncAnthropic(api_key=api_key)
+        self.model = model
+
+    async def _ask(self, content: list, system: Optional[str] = None,
+                   effort: str = "medium", max_tokens: int = 16000) -> str:
+        """Send one request and return the text of the reply."""
+        kwargs = {"system": system} if system else {}
+        response = await self.client.beta.messages.create(
+            model=self.model,
+            max_tokens=max_tokens,
+            output_config={"effort": effort},
+            # If a safety classifier declines, the API retries on a fallback model.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            messages=[{"role": "user", "content": content}],
+            **kwargs,
         )
-
-        # For chat sessions
-        self.chat_model = genai.GenerativeModel(
-            model_name=model_name,
-            system_instruction=CHAT_SYSTEM_PROMPT,
-            generation_config=genai.GenerationConfig(
-                temperature=0.7,
-                max_output_tokens=8192,
-            )
-        )
-
-    def _pil_to_genai_image(self, image: Image.Image) -> dict:
-        """Convert PIL Image to Gemini-compatible format."""
-        # Convert to bytes
-        buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
-        image_bytes = buffer.getvalue()
-
-        return {
-            "mime_type": "image/png",
-            "data": image_bytes
-        }
+        if response.stop_reason == "refusal":
+            raise RuntimeError(f"Claude declined the request: {response.stop_details}")
+        return "".join(b.text for b in response.content if b.type == "text")
 
     async def analyze_plant(
         self,
@@ -61,56 +99,41 @@ class GeminiAnalyzer:
         confidence: float
     ) -> dict:
         """
-        Analyze plant health using Gemini 3.
+        Analyze plant health with Claude.
 
         Returns detailed analysis, stress areas, treatment recommendations.
         """
-        # Prepare prompt
         prompt = ANALYSIS_PROMPT.format(
             classification=classification,
             confidence=confidence
         )
-
-        # Convert image
-        genai_image = self._pil_to_genai_image(image)
+        image_block, _ = _prepare_image(image)
 
         try:
-            # Call Gemini
-            response = self.model.generate_content([prompt, genai_image])
-            text = response.text
-
-            # Parse response
+            text = await self._ask([image_block, {"type": "text", "text": prompt}])
             result = self._parse_analysis_response(text)
 
-            # Get stress areas if plant is stressed
             if classification == "stressed":
-                stress_areas = await self.segment_stress_areas(image)
-                result["stress_areas"] = stress_areas
+                result["stress_areas"] = await self.segment_stress_areas(image)
 
             return result
 
         except Exception as e:
-            print(f"Gemini analysis error: {e}")
+            print(f"Claude analysis error: {e}")
             return self._default_analysis_result()
 
     async def segment_stress_areas(self, image: Image.Image) -> list[dict]:
         """
-        Detect and segment stressed areas in the plant image.
+        Detect stressed areas in the plant image.
 
-        Returns list of bounding boxes for stressed regions.
+        Returns bounding boxes as percentages of the image size.
         """
-        genai_image = self._pil_to_genai_image(image)
+        image_block, (width, height) = _prepare_image(image)
+        prompt = SEGMENTATION_PROMPT.format(width=width, height=height)
 
         try:
-            response = self.model.generate_content([
-                SEGMENTATION_PROMPT,
-                genai_image
-            ])
-            text = response.text
-
-            # Parse bounding boxes from response
-            stress_areas = self._parse_segmentation_response(text, image.size)
-            return stress_areas
+            text = await self._ask([image_block, {"type": "text", "text": prompt}])
+            return self._parse_segmentation_response(text, (width, height))
 
         except Exception as e:
             print(f"Segmentation error: {e}")
@@ -127,28 +150,20 @@ class GeminiAnalyzer:
         """
         try:
             content = []
-
-            # Add context if provided
-            if context:
-                context_str = f"Previous analysis context: {json.dumps(context)}\n\n"
-                content.append(context_str)
-
-            # Add image if provided
             if image:
-                content.append(self._pil_to_genai_image(image))
+                content.append(_prepare_image(image)[0])
+            if context:
+                content.append({"type": "text", "text": f"Previous analysis context: {json.dumps(context)}"})
+            content.append({"type": "text", "text": message})
 
-            # Add user message
-            content.append(message)
-
-            response = self.chat_model.generate_content(content)
-            return response.text
+            return await self._ask(content, system=CHAT_SYSTEM_PROMPT, effort="low")
 
         except Exception as e:
             print(f"Chat error: {e}")
             return "I'm sorry, I encountered an error processing your request. Please try again."
 
     def _parse_analysis_response(self, text: str) -> dict:
-        """Parse Gemini analysis response into structured format."""
+        """Parse Claude analysis response into structured format."""
         result = {
             "analysis": {
                 "observations": "",
@@ -226,57 +241,32 @@ class GeminiAnalyzer:
         return result
 
     def _parse_segmentation_response(self, text: str, image_size: tuple) -> list[dict]:
-        """Parse segmentation response into bounding boxes."""
-        stress_areas = []
+        """Parse [x_min, y_min, x_max, y_max] pixel boxes into percentage boxes."""
         width, height = image_size
+        stress_areas = []
 
+        match = re.search(r"```json\s*(.*?)\s*```", text, re.DOTALL)
+        raw = match.group(1) if match else text[text.find("["):text.rfind("]") + 1]
         try:
-            # Try JSON format first
-            if "```json" in text:
-                json_match = re.search(r"```json\s*(.*?)\s*```", text, re.DOTALL)
-                if json_match:
-                    data = json.loads(json_match.group(1))
-                    if isinstance(data, list):
-                        # Transform box format to x,y,width,height format
-                        for item in data:
-                            if "box" in item and isinstance(item["box"], list) and len(item["box"]) >= 4:
-                                # Gemini returns [y1, x1, y2, x2] in 0-1000 scale
-                                y1, x1, y2, x2 = item["box"][:4]
-                                stress_areas.append({
-                                    "x": (x1 / 1000) * 100,
-                                    "y": (y1 / 1000) * 100,
-                                    "width": ((x2 - x1) / 1000) * 100,
-                                    "height": ((y2 - y1) / 1000) * 100,
-                                    "confidence": item.get("confidence", 0.8)
-                                })
-                            elif all(k in item for k in ["x", "y", "width", "height"]):
-                                stress_areas.append(item)
-                        return stress_areas
-
-            # Parse coordinate patterns like [y1, x1, y2, x2] or {x, y, width, height}
-            # Gemini often returns normalized coordinates (0-1000 scale)
-            box_patterns = [
-                r"\[(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\]",  # [y1, x1, y2, x2]
-                r'"box":\s*\[(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\]',
-            ]
-
-            for pattern in box_patterns:
-                matches = re.findall(pattern, text)
-                for match in matches:
-                    # Assume normalized coordinates (0-1000)
-                    y1, x1, y2, x2 = [int(v) for v in match]
-
-                    # Convert to percentage of image size
-                    stress_areas.append({
-                        "x": (x1 / 1000) * 100,
-                        "y": (y1 / 1000) * 100,
-                        "width": ((x2 - x1) / 1000) * 100,
-                        "height": ((y2 - y1) / 1000) * 100,
-                        "confidence": 0.8  # Default confidence
-                    })
-
-        except Exception as e:
+            data = json.loads(raw) if raw else []
+        except json.JSONDecodeError as e:
             print(f"Segmentation parse error: {e}")
+            return []
+
+        for item in data if isinstance(data, list) else []:
+            box = item.get("box") if isinstance(item, dict) else None
+            if not (isinstance(box, list) and len(box) >= 4):
+                continue
+            x1, y1, x2, y2 = (float(v) for v in box[:4])
+            x1, x2 = sorted((min(max(x1, 0), width), min(max(x2, 0), width)))
+            y1, y2 = sorted((min(max(y1, 0), height), min(max(y2, 0), height)))
+            stress_areas.append({
+                "x": x1 / width * 100,
+                "y": y1 / height * 100,
+                "width": (x2 - x1) / width * 100,
+                "height": (y2 - y1) / height * 100,
+                "confidence": item.get("confidence", 0.8),
+            })
 
         return stress_areas
 
